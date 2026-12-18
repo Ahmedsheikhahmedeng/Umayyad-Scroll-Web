@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="264" height="772" viewBox="0 0 132 386" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="walnut" x2=".98" y2=".21">
+      <stop stop-color="#321f18"/><stop offset=".22" stop-color="#66402c"/>
+      <stop offset=".55" stop-color="#462818"/><stop offset="1" stop-color="#774a28"/>
+    </linearGradient>
+    <linearGradient id="bronze" x2=".78" y2=".57">
+      <stop stop-color="#644124"/><stop offset=".22" stop-color="#ddad62"/>
+      <stop offset=".38" stop-color="#936133"/><stop offset=".73" stop-color="#e2b568"/>
+      <stop offset="1" stop-color="#7b4d22"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#241711"/><stop offset=".36" stop-color="#79502e"/>
+      <stop offset=".5" stop-color="#bd8c4d"/><stop offset=".61" stop-color="#794a27"/><stop offset="1" stop-color="#402219"/>
+    </linearGradient>
+    <radialGradient id="stud" cx=".35" cy=".27" r=".69">
+      <stop stop-color="#ffdf90"/><stop offset=".5" stop-color="#b88240"/><stop offset="1" stop-color="#38230d"/>
+    </radialGradient>
+    <pattern id="grain" width="19" height="130" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#180c08" stroke-opacity=".32" d="M2 0q-2 28 0 53t0 77M5 12q-3 38 1 72M11 0q-5 48 0 83t0 47M13 0v130M17 10v87"/>
+      <path fill="none" stroke="#c69150" stroke-opacity=".16" d="M0 0v130M7 19q-4 31 0 85M14 0v130M18 10v71"/>
+    </pattern>
+    <pattern id="rivets" width="6" height="25" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="12" r="2.4" fill="url(#stud)"/>
+    </pattern>
+    <g id="panel">
+      <rect x="9" y="2" width="114" height="91" fill="url(#walnut)" stroke="#28170f" stroke-width="2"/>
+      <rect x="9" y="2" width="114" height="91" fill="url(#grain)"/>
+      <path d="M10 92V3h112l-7 7H17v75z" fill="#170f0b" opacity=".63"/>
+      <path d="M10 92h112V3l-7 7v75H17z" fill="#ac7843" opacity=".6"/>
+      <rect x="16" y="9" width="100" height="77" fill="#110e11" fill-opacity=".34" stroke="url(#bronze)" stroke-width="1.6"/>
+      <path d="M20 30V13h17l-7 5-4 7zm92 0V13H95l7 5 4 7zM20 65v17h17l-7-5-4-7zm92 0v17H95l7-5 4-7z" fill="url(#bronze)"/>
+      <path id="star" fill="url(#bronze)" stroke="#f2c372" stroke-width=".65" fill-rule="evenodd"
+        d="M66 13l10 10h14v14l10 10-10 10v14H76L66 81 56 71H42V57L32 47l10-10V23h14z
+           M66 25l7 7h8v8l7 7-7 7v8h-8l-7 7-7-7h-8v-8l-7-7 7-7v-8h8z"/>
+      <path d="M66 13v12M90 23l-9 9M100 47H88M90 71l-9-9M66 81V69M42 71l9-9M32 47h12M42 23l9 9" stroke="#633c1c" opacity=".7"/>
+      <path d="M7 0h118" stroke="url(#rim)" stroke-width="6"/>
+    </g>
+  </defs>
+  <rect width="132" height="386" fill="#1e130e"/>
+  <rect x="2" y="2" width="128" height="381" fill="url(#walnut)" stroke="url(#bronze)" stroke-width="2"/>
+  <use href="#panel" y="4"/><use href="#panel" y="99"/><use href="#panel" y="194"/><use href="#panel" y="289"/>
+  <path d="M6 3v379m120 0V3" stroke="#342216" stroke-width="6"/>
+  <path d="M9 3v379m114 0V3" stroke="url(#bronze)" stroke-width="2"/>
+  <rect x="3" y="5" width="6" height="376" fill="url(#rivets)"/>
+  <rect x="123" y="5" width="6" height="376" fill="url(#rivets)"/>
+  <g transform="translate(108 198)">
+    <path d="M0-13l5 6 6 2v10l-6 2-5 6-5-6-6-2V-5l6-2z" fill="url(#bronze)" stroke="#261708"/>
+    <circle cy="13" r="10" fill="none" stroke="#160e09" stroke-width="5"/>
+    <circle cy="11" r="10" fill="none" stroke="url(#bronze)" stroke-width="3.5"/>
+    <circle r="5" fill="url(#stud)"/>
+  </g>
+</svg>

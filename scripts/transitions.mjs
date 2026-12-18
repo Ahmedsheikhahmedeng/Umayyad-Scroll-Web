@@ -1,0 +1,21 @@
+import {chromium} from 'playwright';
+import {writeFileSync,mkdirSync} from 'node:fs';
+const browser=await chromium.launch({channel:'chrome'});
+const page=await browser.newPage({viewport:{width:1280,height:800}});
+const folder='.artifacts/browser/transition-test';
+mkdirSync(folder,{recursive:true});
+await page.goto(new URL('#tarihce',process.env.TEST_URL || 'http://127.0.0.1:4478/').href);
+await page.waitForTimeout(600);
+const cd=await page.context().newCDPSession(page);
+let index=0;
+cd.on('Page.screencastFrame',async ({data,sessionId})=>{
+  await cd.send('Page.screencastFrameAck',{sessionId});
+  writeFileSync(folder+'/'+String(index++).padStart(3,'0')+'.jpg', Buffer.from(data,'base64'));
+});
+await cd.send('Page.startScreencast',{format:'jpeg',maxWidth:720,maxHeight:460,quality:85});
+await page.locator('.history-title a[href="arsiv.html"]').click();
+await page.waitForTimeout(640);
+await page.goBack();
+await page.waitForTimeout(600);
+await cd.send('Page.stopScreencast');
+await browser.close();

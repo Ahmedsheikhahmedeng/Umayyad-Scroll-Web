@@ -1,0 +1,28 @@
+{
+  "name": "umayyad-scroll",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs dist --port 4478",
+    "dev": "npm run build && npm start",
+    "test": "node scripts/test.mjs",
+    "test:story": "node scripts/test.mjs story",
+    "test:languages": "node scripts/test.mjs languages films",
+    "test:deploy": "node scripts/test.mjs deploy",
+    "release": "npm test && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "adhan": "^4.4.6",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.31"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

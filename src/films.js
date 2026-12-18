@@ -1,3 +1,4 @@
+import {mobileFilm} from './mobile-film.js';
 import {previewLayer} from './preview.js';
 import {ui} from './locale.js';
 import {createGuide} from './guide.js';
@@ -38,7 +39,7 @@ export function startFilm(root,gsap,flow=null) {
   const solo=root.querySelector('.solo');
   const soloPath=solo?.getAttribute('href');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const preview=previewLayer(player,index,end,render);
+  const preview=previewLayer(player,index,render);
   const transcript=root.querySelector('.transcript');
   const listing=[...transcript.querySelectorAll('[data-cue]')];
   root.querySelector('.open-script').onclick=()=>{
@@ -96,13 +97,19 @@ export function startFilm(root,gsap,flow=null) {
     requestedY=Math.round(time/end*distance);
     if(Math.abs(scrollY-requestedY)>.5) window.scrollTo({top:requestedY,behavior:'instant'});
   }
-  let settle=0,lastScroll=0,seekStarted=0;
-  function buffered(at){
-    const ranges=player.buffered;
-    for(let i=0;i<ranges.length;i++){
-      if(at>=ranges.start(i) && at<=ranges.end(i))return true;
+  let settle=0,stream,sourcePath;
+  function useSource(path,fallback){
+    if(fallback){
+      loaded=false;
+      clearTimeout(settle);
+      settle=0;
+      stream=null;
     }
-    return false;
+    player.src=path;
+    if(running){
+      player.currentTime=time;
+      player.play().catch(()=>state(false));
+    }
   }
   function requestFrame(){
     if(settle || running || !loaded || player.seeking || player.error) return;
@@ -110,10 +117,10 @@ export function startFilm(root,gsap,flow=null) {
     // The supplied movies are 30 fps. Sub-frame seeks decode the same image.
     const current=player.currentTime;
     if(Math.abs(current-target)>.0001 && Math.floor(current*30)!==Math.floor(target*30)){
-      seekStarted=performance.now();
       player.currentTime=target;
     }else if(player.readyState>=2){
       displayed=player.currentTime;
+      stream?.stop();
       preview.clear();
       player.classList.add('ready');
     }
@@ -143,35 +150,26 @@ export function startFilm(root,gsap,flow=null) {
   function seek(at,scroll=true){
     if(!prepared)layout();
     if(running)state(false);
-    const previous=time;
     time=limit(at);
     if(scroll)syncScroll();
     clearTimeout(settle);
     settle=0;
-    const mobileScroll=!scroll && portrait.matches && !reduced.matches;
-    const drift=Math.abs(Math.max(displayed,0)-time);
-    let threshold=.55;
-    if(mobileScroll){
-      const now=performance.now();
-      const moving=now-lastScroll<110 && Math.abs(previous-time)<2;
-      lastScroll=now;
-      const available=buffered(time);
-      const forward=time>=previous;
-      const ahead=limit(time+(forward?2.5:-2.5));
-      // A phone can also fall behind while decoding an already buffered GOP.
-      const stalled=player.seeking && now-seekStarted>75;
-      if(!available || !buffered(ahead) || stalled || drift>.55){
-        preview.warm(time,forward);
-      }
-      if(!available || stalled)threshold=.1;
-      // Avoid canceling HTTP range requests on every touch event. For parts
-      // already in the video buffer keep seeking at full quality instead.
-      if(moving && !available && !player.error){
-        settle=setTimeout(()=>{settle=0;requestFrame();render()},85);
-      }
+    if(stream && (!scroll || !loaded) && !reduced.matches){
+      stream.move(time);
+      // Hand the final exact position back to native playback once the
+      // gesture has stopped. Never alternate between two clocks mid-swipe.
+      settle=setTimeout(()=>{
+        settle=0;
+        stream?.settle();
+        requestFrame();
+        render();
+      },125);
+    }else{
+      stream?.stop();
+      const drift=Math.abs(Math.max(displayed,0)-time);
+      if(player.error || (!portrait.matches && drift>.55))preview.display(time);
+      else if(drift<.15)preview.clear();
     }
-    if(player.error || drift>threshold)preview.display(time);
-    else if(drift<.15)preview.clear();
     requestFrame();
     render();
   }
@@ -185,40 +183,49 @@ export function startFilm(root,gsap,flow=null) {
     if(player.error)return;
     if(time>=end-.025)seek(0);
     if(flow)syncScroll();
+    clearTimeout(settle);
+    settle=0;
+    stream?.play();
     player.currentTime=time;
     state(true);
     player.play().catch(()=>{if(player.paused)state(false)});
   }
   function layout(){
     if(!prepared){prepared=true;decodePoster()}
+    const previousDistance=distance;
     if(!flow)distance=Math.max(1,document.documentElement.scrollHeight-innerHeight);
     vertical=!index && portrait.matches;
     const filmWidth=stage.clientHeight*(index?1:9/16);
     const travel=filmWidth*(index ? .16 : .042);
     pan=portrait.matches?Math.max(0,Math.min((filmWidth-stage.clientWidth)/2,travel)):0;
     const path=file(index);
-    const changing=player.getAttribute('src')!==path;
+    const changing=sourcePath!==path;
     guide.clear();
     if(changing){
+      sourcePath=path;
+      stream?.destroy();
+      stream=null;
       loaded=false;
       displayed=-1;
       player.classList.remove('ready');
       preview.clear();
       clearTimeout(settle);
       settle=0;
-      preview.preload(portrait.matches);
+      if(!portrait.matches)preview.preload(false);
       warning.hidden=true;
       play.disabled=false;
       const prefetch=portrait.matches && !reduced.matches && !navigator.connection?.saveData;
-      if(prefetch)preview.warm(time,true);
       player.preload=prefetch?'auto':'metadata';
-      player.src=path;
-      if(running){
-        player.currentTime=time;
-        player.play().catch(()=>state(false));
+      if(prefetch && !running){
+        player.removeAttribute('src');
+        player.load();
+        stream=mobileFilm(index,path,preview.draw,useSource);
+        stream?.move(time);
       }
+      if(!stream)useSource(path,false);
     }
-    if(!flow)syncScroll();
+    // Browser chrome can resize the viewport during a touch gesture.
+    if(!flow && (distance!==previousDistance || changing))syncScroll();
     render();
   }
   player.addEventListener('loadedmetadata',()=>{loaded=true;requestFrame()});
@@ -226,7 +233,7 @@ export function startFilm(root,gsap,flow=null) {
     if(player.seeking || player.readyState<2)return;
     displayed=player.currentTime;
     player.classList.add('ready');
-    if(Math.abs(time-displayed)<.15 || running)preview.clear();
+    if(!settle && (Math.abs(time-displayed)<(stream ? .02 : .15) || running))preview.clear();
     if(!running)requestFrame();
     render();
   }
@@ -235,7 +242,9 @@ export function startFilm(root,gsap,flow=null) {
   player.addEventListener('ended',()=>{state(false);seek(end)});
   player.addEventListener('error',()=>{
     if(!player.error)return;
+    if(stream){stream.destroy();useSource(sourcePath,true);return}
     state(false);
+    preview.preload(portrait.matches);
     play.disabled=true;
     warning.hidden=false;
     preview.display(time);

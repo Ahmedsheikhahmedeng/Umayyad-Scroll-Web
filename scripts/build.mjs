@@ -1,6 +1,8 @@
 import {chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import {build, transform} from 'esbuild';
+import {mobileIndex} from './video-index.mjs';
 import {page, filenames} from '../src/pages.mjs';
 
 // A portable build must never advertise the preview server to search engines.
@@ -26,14 +28,16 @@ try{
   cpSync('public',out,{recursive:true,filter:path=>!path.split(/[\\/]/).some(part=>part.startsWith('.'))});
   await build({
     entryPoints:['src/main.js'],bundle:true,minify:true,legalComments:'linked',
+    define:{MOBILE_VIDEO_INDEX:JSON.stringify([mobileIndex('umayyad-mobile',15),mobileIndex('tour-small',30)])},
     outfile:join(out,'scene.js')
   });
   const css=['scene','credits'].map(name=>readFileSync('src/styles/'+name+'.css','utf8')).join('\n');
   write('scene.css',(await transform(css,{loader:'css',minify:true})).code);
+  const revision=createHash('sha256').update(readFileSync(join(out,'scene.js'))).digest('hex').slice(0,12);
   const paths=[];
   for(const [lang,pages] of Object.entries(filenames)){
     for(const [type,name] of Object.entries(pages)){
-      write(name,page(type,baseUrl,lang));
+      write(name,page(type,baseUrl,lang).replace('src="scene.js"','src="scene.js?v='+revision+'"'));
       if(type!=='404')paths.push(name==='index.html'?'':name);
     }
   }

@@ -1,93 +1,73 @@
-// When the network or decoder falls behind, use frames from the same cut.
-// The overview has one frame per second. Portrait scrolling can also use
-// three-second strips at 10 fps, with only the current strip and a neighbor
-// retained. Full-resolution video takes over again when the seek completes.
-export function previewLayer(video,index,duration,refresh){
+// Mobile scrubbing draws decoded video frames at their original size. The
+// stills are for desktop seeks and for recovery from a failed media load.
+export function previewLayer(video, index, refresh) {
   const canvas=document.createElement('canvas');
   canvas.setAttribute('aria-hidden','true');
   canvas.hidden=true;
   video.after(canvas);
   const ctx=canvas.getContext('2d');
-  const columns=index?6:5;
-  const strips=new Map();
-  let overview,path,portrait=false,enabled=false,detailTimer;
-  let target=0,shown=-1;
-
-  function draw(image,cols,rows,cell,at){
-    const w=image.naturalWidth/cols,h=image.naturalHeight/rows;
-    if(shown===at && canvas.width===w && !canvas.hidden)return;
+  const sheet=new Image();
+  const columns=index?6:5, rows=index?5:3;
+  let path, frame=0, shown=0, last=-1, enabled=false, detailTimer;
+  // A stationary visitor on a slow connection can read inscriptions while
+  // waiting for the MP4. Continuous scrubbing only uses the small sheet.
+  function sharpen(at){
+    const still=new Image();
+    still.onload=()=>{
+      if(!enabled || path!=='tour-portrait' || frame!==at || !ctx)return;
+      canvas.width=still.naturalWidth;
+      canvas.height=still.naturalHeight;
+      ctx.drawImage(still,0,0);
+      shown=at+.5;
+      last=at;
+      canvas.hidden=false;
+      refresh();
+    };
+    still.src='media/preview/portrait-tour/'+at+'.webp';
+  }
+  function paint(){
+    if (!enabled || last===frame || !sheet.complete || !sheet.naturalWidth || !ctx) return;
+    const w=sheet.naturalWidth/columns, h=sheet.naturalHeight/rows;
     if(canvas.width!==w || canvas.height!==h){
       canvas.width=w;
       canvas.height=h;
     }
-    ctx.drawImage(image,w*(cell%cols),h*Math.floor(cell/cols),w,h,0,0,w,h);
-    shown=at;
+    ctx.drawImage(sheet,w*(frame%columns),h*Math.floor(frame/columns),w,h,0,0,w,h);
+    shown=frame+.5;
+    last=frame;
     canvas.hidden=false;
   }
-  const sample=()=>Math.min(duration*10-1,Math.round(target*10));
-  function paint(){
-    if(!enabled || !ctx)return;
-    const frame=sample();
-    const strip=strips.get(Math.floor(frame/30));
-    if(strip?.ready){
-      draw(strip.image,columns,30/columns,frame%30,frame/10);
-    }else if(overview?.ready){
-      const second=Math.min(duration-1,Math.floor(target));
-      if(!canvas.hidden && Math.abs(shown-target)<Math.abs(second+.5-target))return;
-      draw(overview.image,columns,duration/columns,second,second+.5);
-    }
-  }
-  function load(url,priority){
-    const image=new Image();
-    const item={image,ready:false};
-    image.fetchPriority=priority;
-    image.decoding='async';
-    image.src='media/preview/'+url+'.webp';
-    image.decode().then(()=>{
-      item.ready=true;
-      if(enabled){paint();refresh()}
-    }).catch(()=>{}); // The native MP4 still works if a preview is unavailable.
-    return item;
-  }
-  function warm(time,forward){
-    if(!portrait)return;
-    const n=Math.min(duration/3-1,Math.floor((time+.05)/3));
-    const next=n+(forward?1:-1);
-    for(const key of strips.keys())if(key!==n && key!==next)strips.delete(key);
-    for(const key of navigator.connection?.saveData?[n]:[n,next]){
-      if(key<0 || key>=duration/3 || strips.has(key))continue;
-      strips.set(key,load('scroll/'+(index?'tour':'plan')+'-'+key,'high'));
-    }
-  }
-  function sharpen(second){
-    const still=new Image();
-    still.onload=()=>{
-      if(!enabled || path!=='tour-portrait' || Math.floor(target)!==second || !ctx)return;
-      if(Math.abs(shown-target)<Math.abs(second+.5-target))return;
-      draw(still,1,1,0,second+.5);
-      refresh();
-    };
-    still.src='media/preview/portrait-tour/'+second+'.webp';
-  }
+  sheet.onload=()=>{paint();refresh()};
   return {
     get time(){return canvas.hidden?null:shown},
+    draw(sample,time){
+      if(canvas.width!==sample.displayWidth || canvas.height!==sample.displayHeight){
+        canvas.width=sample.displayWidth;
+        canvas.height=sample.displayHeight;
+      }
+      ctx.drawImage(sample,0,0);
+      shown=time;
+      last=-1;
+      canvas.hidden=false;
+      refresh();
+    },
     preload(mobile){
       const next=index ? (mobile?'tour-portrait':'tour') : (mobile?'portrait':'plan');
-      if(path===next)return;
+      if(path===next) return;
       path=next;
-      portrait=mobile;
-      strips.clear();
-      overview=load(path,'high');
+      last=-1;
+      sheet.fetchPriority='high';
+      sheet.src='media/preview/'+path+'.webp';
     },
-    warm,
     display(time){
-      target=time;
+      frame=Math.min(columns*rows-1, Math.floor(time));
       enabled=true;
-      paint();
       clearTimeout(detailTimer);
-      if(path==='tour-portrait' && time<duration){
-        detailTimer=setTimeout(sharpen,260,Math.floor(time));
+      if(path==='tour-portrait' && (last!==frame || canvas.width<900)){
+        detailTimer=setTimeout(sharpen,260,frame);
       }
+      paint();
+      if(last===frame)canvas.hidden=false;
     },
     clear(){
       clearTimeout(detailTimer);

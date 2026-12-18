@@ -57,7 +57,9 @@ The site uses JavaScript, GSAP and Lenis for scrolling and animation, Adhan for 
 
 Edit `src/` and `public/`. Each build replaces `dist/` and copies the contents of `public/` into it. Local backups, unused originals, test artifacts and generated archives stay outside the repository.
 
-On portrait screens, scrolling uses the original video whenever it can keep up. If a frame is delayed, the player can show a smaller frame from the same footage until the video catches up. Each WebP sheet in `public/media/preview/scroll/` covers three seconds at ten frames per second. After replacing a portrait film, regenerate the sheets with `node scripts/scroll-previews.mjs` using FFmpeg with libwebp support. Regular builds use the checked-in sheets.
+On portrait screens with WebCodecs, scrolling decodes full-size frames from the original H.264 movies. The player keeps up to ten decoded frames and reuses the download for native playback. Browsers without WebCodecs and visitors using data saver or reduced motion keep native playback. No additional mobile image sequence is needed.
+
+The build reads frame offsets from the two portrait MP4s. Replacement footage should use a single, silent 30 fps AVC track with regular keyframes, no B-frames and fast-start metadata. The build checks the sample layout in `scripts/video-index.mjs`.
 
 ## Test
 
@@ -68,7 +70,9 @@ Tests use Playwright with Google Chrome. Each test command builds the site, star
 | `npm run test:deploy` | Internal links, assets, video byte ranges, 404 responses, metadata and axe accessibility checks |
 | `npm run test:story` | Scroll progression, gate animation, language switching and reduced motion |
 | `npm run test:languages` | Responsive layouts, Arabic font rendering, translations and standalone films |
-| `npm test` | All of the above, plus mobile scrolling with delayed video, the gallery, sound, time zones, prayer times and playback controls |
+| `npm test` | All of the above, plus mobile frame quality, delayed video, the gallery, sound, time zones, prayer times and playback controls |
+
+To also check the mobile player in WebKit, install it with `npx playwright install webkit` and run `WEBKIT=1 node scripts/test.mjs mobile-scroll`.
 
 ## Deploy
 

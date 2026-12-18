@@ -38,7 +38,7 @@ export function parseRange(header, size) {
 }
 
 /** Serve `dir` on 127.0.0.1:`port` (0 = any free port). Resolves to the http.Server. */
-export function serve(dir, port = 4400) {
+export function serve(dir, port = 4400, basePath = '/') {
   const root = path.resolve(dir);
   const resolve = (p) => {
     let clean;
@@ -57,7 +57,7 @@ export function serve(dir, port = 4400) {
     input.pipe(res);
   }
   const server = http.createServer((req, res) => {
-    const file = resolve(req.url || '/');
+    const file = req.url.startsWith(basePath) ? resolve(req.url.slice(basePath.length-1)) : null;
     const f = file || path.join(root, '404.html');
     if (!fs.existsSync(f)) { res.writeHead(404); return res.end('Not found'); }
     const size = fs.statSync(f).size;

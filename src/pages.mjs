@@ -33,7 +33,7 @@ export const filenames={
   en:{index:'index.html',architecture:'architecture.html',tour:'tour.html',arsiv:'arsiv.html',404:'404.html'},
   ar:{index:'ar.html',architecture:'architecture-ar.html',tour:'tour-ar.html',arsiv:'arsiv-ar.html',404:'404-ar.html'}
 };
-export function page(type,origin,lang='en') {
+export function page(type,baseUrl,lang='en') {
   const ui=labels(lang);
   const {ar,t}=ui;
   const {spaces,years}=collection(t);
@@ -258,15 +258,15 @@ export function page(type,origin,lang='en') {
     error?t('Return to the Umayyad Mosque virtual tour.','عد إلى الجولة الافتراضية في الجامع الأموي.'):
     t('Trace the history of the Umayyad Mosque in Damascus through its architecture, archival photographs and historical sources.',
     'تتبّع تاريخ الجامع الأموي بدمشق من خلال عمارته والصور الأرشيفية والمصادر التاريخية.');
-  const address=locale=>origin+'/'+(main&&locale==='en'?'':filenames[locale][type]);
-  const url=origin && !error ? address(lang) : undefined;
-  const share=origin+'/media/'+t('share.jpg','share-ar.jpg');
+  const address=locale=>baseUrl+'/'+(main&&locale==='en'?'':filenames[locale][type]);
+  const url=baseUrl && !error ? address(lang) : undefined;
+  const share=baseUrl+'/media/'+t('share.jpg','share-ar.jpg');
   return `<!doctype html>
 <html lang="${lang}" dir="${ar?'rtl':'ltr'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  ${error?'<base href="/"><meta name="robots" content="noindex">':''}
+  ${error?`<base href="${baseUrl?new URL(baseUrl+'/').pathname:'/'}"><meta name="robots" content="noindex">`:''}
   <title>${title}</title>
   <meta name="description" content="${desc}">
   <meta name="theme-color" content="#0b2025">

@@ -17,5 +17,5 @@ function archive(name,cwd,entries){
 archive('Emevi-Camii-Web','dist',['.']);
 archive('Emevi-Camii-Kaynak','.',[
   'src','public','tests','scripts','docs','README.md','.gitignore','.vscode/settings.json',
-  'netlify.toml','package.json','package-lock.json'
+  '.github/workflows/pages.yml','netlify.toml','package.json','package-lock.json'
 ]);

@@ -42,7 +42,9 @@ try{
     for(const ref of refs){
       const url=new URL(ref,p.url());
       if(url.origin!==new URL(base).origin)continue;
-      const target=url.pathname.slice(1)||'index.html';
+      const prefix=new URL(base).pathname;
+      assert.ok(url.pathname.startsWith(prefix),file+' → '+ref);
+      const target=url.pathname.slice(prefix.length)||'index.html';
       assert.ok(files.includes(target),file+' → '+target);
       if(url.hash)assert.ok(read(target).includes('id="'+url.hash.slice(1)+'"'),file+' → '+ref);
     }

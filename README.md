@@ -2,6 +2,8 @@
 
 Explore the Umayyad Mosque in **English and Arabic**. Scroll to watch the mosque rise from its floor plan, then open the north gate and walk across the courtyard into the prayer hall.
 
+[Open the English tour](https://ahmedsheikhahmedeng.github.io/Umayyad-Scroll-Web/) · [Open the Arabic tour](https://ahmedsheikhahmedeng.github.io/Umayyad-Scroll-Web/ar.html)
+
 ![The English homepage of the Umayyad Mosque tour, showing the courtyard at sunset](public/media/share.jpg)
 
 ## Explore the tour
@@ -68,7 +70,9 @@ Tests use Playwright with Google Chrome. Each test command builds the site, star
 
 ## Deploy
 
-Run `npm run build` and publish the contents of `dist/` at the root of a static host. Set `SITE_URL` to the public HTTPS origin before building to generate the sitemap, canonical URLs and social preview links.
+The [GitHub Pages workflow](.github/workflows/pages.yml) builds and publishes `dist/` on every push to `main`.
+
+For other static hosts, run `npm run build` and publish the contents of `dist/`. Set `SITE_URL` to the public HTTPS base URL before building to generate the sitemap, canonical URLs and social preview links.
 
 To test and package the project, run `npm run release` with `zip` and `unzip` installed. It creates two verified archives.
 

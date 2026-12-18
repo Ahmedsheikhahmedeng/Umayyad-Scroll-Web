@@ -1,14 +1,14 @@
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {serve} from './serve.mjs';
-import './build.mjs';
+import {basePath} from './build.mjs';
 
 // Exercise the fresh build on a private port, independently of any live preview.
 const suites=['deploy','story','home','browser','guide','languages','films'];
 const selected=process.argv.length>2 ? process.argv.slice(2) : suites;
-const server=await serve('dist',0);
+const server=await serve('dist',0,basePath);
 try{
-  const TEST_URL='http://127.0.0.1:'+server.address().port+'/';
+  const TEST_URL='http://127.0.0.1:'+server.address().port+basePath;
   for(const suite of selected){
     if(!suites.includes(suite)) throw new Error('Unknown test '+suite);
     console.log('Running '+suite);

@@ -4,20 +4,21 @@ import {build, transform} from 'esbuild';
 import {page, filenames} from '../src/pages.mjs';
 
 // A portable build must never advertise the preview server to search engines.
-function siteOrigin(){
+function siteBaseUrl(){
   const configured=process.env.SITE_URL?.trim() ||
     (process.env.NETLIFY && process.env.URL) ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL && 'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL);
   if(!configured) return '';
   const url=new URL(configured);
-  if(url.protocol!=='https:' || url.pathname!=='/' || url.username || url.password ||
+  if(url.protocol!=='https:' || !/^\/[A-Za-z0-9._~\/-]*$/.test(url.pathname) || url.username || url.password ||
      url.search || url.hash || /^(localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(url.hostname)){
-    throw new Error('SITE_URL must be a public HTTPS origin without a path, query or credentials.');
+    throw new Error('SITE_URL must be a public HTTPS base URL without a query, fragment or credentials.');
   }
-  return url.origin;
+  return url.origin+url.pathname.replace(/\/+$/,'');
 }
 
-const origin=siteOrigin();
+const baseUrl=siteBaseUrl();
+export const basePath=baseUrl ? new URL(baseUrl+'/').pathname : '/';
 mkdirSync('.artifacts',{recursive:true});
 const out=mkdtempSync('.artifacts/build-');
 const write=(file,text)=>writeFileSync(join(out,file),text);
@@ -32,22 +33,22 @@ try{
   const paths=[];
   for(const [lang,pages] of Object.entries(filenames)){
     for(const [type,name] of Object.entries(pages)){
-      write(name,page(type,origin,lang));
+      write(name,page(type,baseUrl,lang));
       if(type!=='404')paths.push(name==='index.html'?'':name);
     }
   }
-  write('robots.txt','User-agent: *\nAllow: /\n'+(origin?'Sitemap: '+origin+'/sitemap.xml\n':''));
-  if(origin){
+  write('robots.txt','User-agent: *\nAllow: /\n'+(baseUrl?'Sitemap: ' +baseUrl+'/sitemap.xml\n':''));
+  if(baseUrl){
     write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paths.map(path=>'<url><loc>'+origin+'/'+path+'</loc></url>').join('\n')}
+${paths.map(path=>'<url><loc>' +baseUrl+'/'+path+'</loc></url>').join('\n')}
 </urlset>\n`);
   }
   // Commit only a complete build. Never merge with files from an older release.
   rmSync('dist',{recursive:true,force:true});
   chmodSync(out,0o755);
   renameSync(out,'dist');
-  console.log('Built dist/ · '+(origin || 'portable build, set SITE_URL for canonical URLs and sitemap'));
+  console.log('Built dist/ · '+(baseUrl || 'portable build, set SITE_URL for canonical URLs and sitemap'));
 }finally{
   rmSync(out,{recursive:true,force:true});
 }

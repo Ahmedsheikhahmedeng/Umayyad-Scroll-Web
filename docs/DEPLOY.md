@@ -1,5 +1,11 @@
 # Deployment guide
 
+## GitHub Pages
+
+The [live site](https://ahmedsheikhahmedeng.github.io/Umayyad-Scroll-Web/) uses GitHub Actions as the Pages source. The [deployment workflow](../.github/workflows/pages.yml) reads the site address from GitHub Pages, builds on each push to `main` and publishes only `dist/`. To redeploy the current commit, run **Publish mosque tour** from the Actions tab.
+
+To check the project path locally, run `SITE_URL=https://ahmedsheikhahmedeng.github.io/Umayyad-Scroll-Web/ npm run test:deploy`.
+
 ## Publish a prebuilt archive
 
 Extract `release/Emevi-Camii-Web.zip` into the document root of a static host. The top level should contain `index.html`, `ar.html`, `media/`, `fonts/` and `licenses/`. The deployed site runs without Node.js.
@@ -10,14 +16,14 @@ A portable build works without a domain and contains no local preview URLs. When
 
 ## Build for a domain
 
-Use Node.js 22 or later and npm. Replace the example address with the HTTPS origin of your site.
+Use Node.js 22 or later and npm. Replace the example address with your public HTTPS base URL.
 
 ```sh
 npm ci
 SITE_URL=https://example.org npm run build
 ```
 
-Publish the contents of `dist/` at the root of a domain or subdomain. Leave paths, query strings and fragments out of `SITE_URL`.
+Publish the contents of `dist/` at that address. Include the project path in `SITE_URL` for a subdirectory deployment. Omit query strings and fragments.
 
 To run the full test suite and produce both the deployment and source archives, install Google Chrome, `zip` and `unzip`, then run
 

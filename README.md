@@ -1,65 +1,80 @@
-# Şam Emevî Camii
+# Umayyad Mosque, Damascus
 
-İngilizce ve Arapça statik site. Ana sayfada mimari canlandırmayı kısa tarihçe, kuzey kapısından başlayan gezi, fotoğraf rehberi, namaz vakitleri ve ziyaret bilgileri izler.
+Explore the Umayyad Mosque in **English and Arabic**. Scroll to watch the mosque rise from its floor plan, then open the north gate and walk across the courtyard into the prayer hall.
 
-## Çalıştırma
+![The English homepage of the Umayyad Mosque tour, showing the courtyard at sunset](public/media/share.jpg)
 
-Node.js 22 veya daha yeni bir sürümle proje dizininde çalışın.
+## Explore the tour
+
+The first film shows how the mosque’s architectural elements fit together. The sequence is an artistic reconstruction of the building as it stands today. A historical timeline traces how the site changed over the centuries.
+
+In the second film, a moving marker on the floor plan follows your route. On-screen annotations point out details such as the ablution fountain and the mosaics above the arches. The photographic guide pairs ten architectural features with descriptions and image credits.
+
+- **Control the films** by scrolling in either direction. Press Space to play or pause. The left and right arrow keys move one second at a time, or one frame when the timeline has focus. With reduced motion enabled, use the playback controls.
+- **Switch languages** without losing your place in a film, your selected photo, or the day you are viewing. The Arabic edition uses a right-to-left layout. The site remembers your language in the browser.
+- **Plan a visit** with the next prayer time and the daily timetable. The site calculates times using the mosque’s coordinates, the `Asia/Damascus` time zone, and the Muslim World League method. The mosque’s actual calls to prayer and congregational prayer times may differ.
+
+## Run locally
+
+Install Node.js 22 or later and npm. From the project root, run
 
 ```sh
 npm ci
 npm run dev
 ```
 
-[İngilizce ana sayfa](http://127.0.0.1:4478/) · [Arapça ana sayfa](http://127.0.0.1:4478/ar.html) · [Arapça kaynakça](http://127.0.0.1:4478/arsiv-ar.html#kaynaklar)
+Open the [English homepage](http://127.0.0.1:4478/) or [Arabic homepage](http://127.0.0.1:4478/ar.html).
 
-`npm run dev` önce derler, ardından yerel sunucuyu açar. Kaynakta değişiklik yaptığınızda başka bir terminalde `npm run build` çalıştırıp tarayıcıyı yenileyin. Mevcut derlemeyi açmak için `npm start` yeterli. Farklı bir port için `node scripts/serve.mjs dist --port 4490` kullanabilirsiniz. VS Code Live Server ayarı da `dist` klasörünü sunar.
+`npm run dev` builds the site and starts the preview server. After editing source files, run `npm run build` in a second terminal and refresh the browser. To serve an existing build, use `npm start`. To choose another port, run `node scripts/serve.mjs dist --port 4490`.
 
-## Proje düzeni
-
-| Dizin | İçerik |
-| --- | --- |
-| `src/pages.mjs` | İngilizce ve Arapça sayfa şablonları |
-| `src/content.mjs`, `reading.mjs`, `lang.mjs` | Mimari duraklar, kronoloji, metinler ve arayüz çevirileri |
-| `src/references.mjs` | Konulara göre kaynaklar ve dosya adına bağlı fotoğraf künyeleri |
-| `src/main.js`, `times.js` | Gezinme, galeri, dil, ses ve Şam vakitleri |
-| `src/story.js`, `tour-frame.js` | Kaydırma akışı ve kapının açılışı |
-| `src/films.js`, `guide.js`, `tour-data.mjs` | Oynatıcı, sahne açıklamaları, plan ve okların konumu |
-| `src/styles/` | Site ve kaynakça stilleri |
-| `public/` | Sunucuya kopyalanan medya, yazı tipleri ve lisanslar |
-| `scripts/`, `tests/` | Derleme, sunucu, paketleme, tarayıcı testleri ve ölçüm araçları |
-| `docs/`, `originals/` | Tasarım notları, ilk proje açıklaması ve kullanılmayan özgün görseller |
-| `dist/`, `release/` | Derleme çıktısı ve doğrulanmış yayın arşivi |
-| `.artifacts/` | Yerel test çıktıları ve varsa düzenleme öncesi yedekler |
-
-Kaynak değişikliklerini `src` ve `public` altında yapın. Derleme `dist` klasörünü her seferinde yeniden oluşturur. Yalnızca yayına girecek dosyaları `public` altında tutun.
-
-## Yayın
-
-Sunucunun kök dizinine `dist/` içeriğini veya `release/Emevi-Camii-Web.zip` arşivinden çıkan dosyaları yerleştirin. `index.html` doğrudan site kökünde olmalı. Düzenlenebilir proje için `release/Emevi-Camii-Kaynak.zip` dosyasını kullanın. Bu arşiv yerel yedekleri, kullanılmayan görselleri ve bağımlılık dizinini içermez. Alan adı ayarı, otomatik derleme ve yayın sonrası kontroller [yayın kılavuzunda](docs/DEPLOY.md).
-
-## Testler
-
-`npm test` yeni derlemeyi boş bir yerel portta sunar, testleri çalıştırır ve sunucuyu kapatır. Node bağımlılıklarına ek olarak Google Chrome gerekir. `npm run release` testler geçtikten sonra `zip` ve `unzip` araçlarıyla paketi oluşturur ve doğrular.
-
-| Komut | Kapsam |
-| --- | --- |
-| `npm run test:deploy` | İç bağlantılar, dosyalar, video aralıkları, 404, sayfa bilgileri ve axe erişilebilirlik taraması |
-| `npm run test:story` | İki film, kapının açılıp kapanması, dil değişimi ve azaltılmış hareket |
-| `npm run test:languages` | Ekran boyutları, Arapça harflerin yazı tipi, çeviriler ve bağımsız film sayfaları |
-| `npm test` | Bunlara ek olarak galeri, ses, saat dilimleri, namaz vakitleri ve oynatıcı kontrolleri |
-
-## İçerik ve kullanım
-
-İngilizce ve Arapça sürümlerde aynı sayfa yapısı kullanılır. İlk ziyarette İngilizce açılır. Dil seçimi tarayıcıda saklanır. Menüdeki seçimle film konumu, fotoğraf ve seçilen gün diğer dile taşınır.
-
-| Sayfa | İngilizce | Arapça |
+| Page | English | Arabic |
 | --- | --- | --- |
-| Ana sayfa | `index.html` | `ar.html` |
-| Mimari canlandırma, 15 sn | `architecture.html` | `architecture-ar.html` |
-| Gezi, 30 sn | `tour.html` | `tour-ar.html` |
-| Tarihçe ve kaynakça | `arsiv.html` | `arsiv-ar.html` |
+| Home | `index.html` | `ar.html` |
+| Architectural reconstruction · 15 seconds | `architecture.html` | `architecture-ar.html` |
+| Walking tour · 30 seconds | `tour.html` | `tour-ar.html` |
+| History, sources and photography credits | `arsiv.html` | `arsiv-ar.html` |
 
-Boşluk tuşu filmi oynatır veya duraklatır. Oklar birer saniye, zaman çubuğu odaktayken birer kare ilerler. Azaltılmış harekette oynatıcı elle kontrol edilir. `#tarihce` kapalı kapıya, `#walk` geziye, arşivde `#kaynaklar` yazılı kaynaklara ve `#photography` fotoğraf künyelerine gider.
+On either homepage, `#tarihce` takes you to the closed north gate and `#walk` opens the tour. On the history pages, `#kaynaklar` links to written sources and `#photography` to image credits.
 
-Namaz vakitleri `Asia/Damascus` gününe, caminin koordinatlarına ve Dünya İslâm Birliği yöntemine göre hesaplanır. Üst menü sıradaki namazı gösterir. Güneşin doğuşu namaz olarak sayılmaz. Hesaplanan saatler camide okunan ezan ve cemaatle namaz saatlerinden farklı olabilir.
+## Project structure
+
+The site uses JavaScript, GSAP and Lenis for scrolling and animation, Adhan for prayer times, and esbuild to bundle the static site.
+
+| Path | Purpose |
+| --- | --- |
+| `src/pages.mjs` | Shared page templates for both languages |
+| `src/content.mjs`, `src/reading.mjs`, `src/lang.mjs` | Architecture, history, visitor information and interface translations |
+| `src/references.mjs` | Sources by topic and photo credits by filename |
+| `src/main.js`, `src/times.js` | Navigation, gallery, language switching, sound and prayer times |
+| `src/story.js`, `src/tour-frame.js` | Scroll progress and the north gate animation |
+| `src/films.js`, `src/guide.js`, `src/tour-data.mjs` | Video playback, annotations and floor plan tracking |
+| `src/styles/` | Site and credits stylesheets |
+| `public/` | Videos, images, audio, fonts and license files |
+| `scripts/`, `tests/` | Build scripts, preview server, packaging and browser tests |
+| `docs/` | Deployment instructions, design notes and the original project brief |
+
+Edit `src/` and `public/`. Each build replaces `dist/` and copies the contents of `public/` into it. Local backups, unused originals, test artifacts and generated archives stay outside the repository.
+
+## Test
+
+Tests use Playwright with Google Chrome. Each test command builds the site, starts a temporary server on a free port and shuts it down when finished.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run test:deploy` | Internal links, assets, video byte ranges, 404 responses, metadata and axe accessibility checks |
+| `npm run test:story` | Scroll progression, gate animation, language switching and reduced motion |
+| `npm run test:languages` | Responsive layouts, Arabic font rendering, translations and standalone films |
+| `npm test` | All of the above, plus the gallery, sound, time zones, prayer times and playback controls |
+
+## Deploy
+
+Run `npm run build` and publish the contents of `dist/` at the root of a static host. Set `SITE_URL` to the public HTTPS origin before building to generate the sitemap, canonical URLs and social preview links.
+
+To test and package the project, run `npm run release` with `zip` and `unzip` installed. It creates two verified archives.
+
+| Archive | Contents |
+| --- | --- |
+| `release/Emevi-Camii-Web.zip` | Static files ready to publish |
+| `release/Emevi-Camii-Kaynak.zip` | Editable source, assets, documentation, scripts and tests |
+
+See the [deployment guide](docs/DEPLOY.md) for hosting settings and checks to run after publishing.

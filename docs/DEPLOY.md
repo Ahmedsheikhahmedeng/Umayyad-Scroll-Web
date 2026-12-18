@@ -1,42 +1,55 @@
-# Yayın kılavuzu
+# Deployment guide
 
-## Hazır ZIP ile yayın
+## Publish a prebuilt archive
 
-`release/Emevi-Camii-Web.zip` dosyasını statik site sunan bir hizmetin kök dizinine açın. İlk düzeyde `index.html`, `ar.html`, `media/`, `fonts/` ve `licenses/` bulunur. Sunucuda Node.js gerekmez. Paket yaklaşık 75 MiB boyutundadır. En büyük video yaklaşık 31 MiB olduğu için barındırma hizmetinin tek dosya sınırını kontrol edin.
+Extract `release/Emevi-Camii-Web.zip` into the document root of a static host. The top level should contain `index.html`, `ar.html`, `media/`, `fonts/` and `licenses/`. The deployed site runs without Node.js.
 
-Alan adı belirtilmeden oluşturulan pakette yerel sunucu adresi yer almaz. Alan adına bağlı kanonik adresler, alternatif dil bağlantılarının arama motoru etiketleri, paylaşım görseli adresleri ve site haritası alan adı verildiğinde üretilir. Site içi dil seçimi iki durumda da çalışır.
+The archive is about 75 MiB. Check that your host accepts individual files of at least 32 MiB. The largest video is about 31 MiB.
 
-## Alan adıyla derleme
+A portable build works without a domain and contains no local preview URLs. When the build knows the public origin, it also generates canonical URLs, alternate language tags, social preview image URLs and a sitemap. Visitors can switch languages in either build.
 
-Node.js 22 ve npm ile temiz kurulum yapın. Aşağıdaki örnek adresi sitenin gerçek HTTPS köküyle değiştirin.
+## Build for a domain
+
+Use Node.js 22 or later and npm. Replace the example address with the HTTPS origin of your site.
 
 ```sh
 npm ci
 SITE_URL=https://example.org npm run build
 ```
 
-Derleme çıktısı `dist/` altındadır. Site bir alan adının veya alt alan adının kökünde çalışacak şekilde hazırlanmıştır. `SITE_URL` değişkenine alt dizin, sorgu veya sayfa adı eklemeyin.
+Publish the contents of `dist/` at the root of a domain or subdomain. Leave paths, query strings and fragments out of `SITE_URL`.
 
-Mac üzerinde yeni bir doğrulanmış ZIP oluşturmak için Chrome kurulu olmalı. Terminalde şu komutu çalıştırın.
+To run the full test suite and produce both the deployment and source archives, install Google Chrome, `zip` and `unzip`, then run
 
 ```sh
 SITE_URL=https://example.org npm run release
 ```
 
-## Otomatik derleme
+## Build from GitHub
 
-Depodan yayın yapan hizmetlerde derleme komutu `npm run build`, yayın klasörü `dist` ve Node sürümü `22` olarak ayarlanır. Derlemede esbuild kullanıldığı için geliştirme bağımlılıkları kurulmalıdır.
+| Setting | Value |
+| --- | --- |
+| Production branch | `main` |
+| Project root | Repository root |
+| Node.js version | `22` |
+| Install command | `npm ci` |
+| Build command | `npm run build` |
+| Publish directory | `dist` |
 
-`netlify.toml` Netlify için hazır ayarları içerir. Adres seçiminde öncelik `SITE_URL` değişkenindedir. Tanımlı değilse Netlify ortamında `URL`, Vercel ortamında `VERCEL_PROJECT_PRODUCTION_URL` okunur. Özel alan adı tanımlandıktan sonra yeniden derleyin.
+Include development dependencies during installation because the build uses esbuild. The repository includes a [Netlify configuration](../netlify.toml).
 
-## Kontrol listesi
+The build uses `SITE_URL` first. If it is unset, the build checks `URL` on Netlify or `VERCEL_PROJECT_PRODUCTION_URL` on Vercel. Rebuild after configuring a custom domain.
 
-- `/` ve `/ar.html` açılmalı. Arapça sayfada sağdan sola dizilimi ve fontların yüklenmesini kontrol edin.
-- `/ar.html#tarihce` bölümünden kaydırınca kapı açılmalı. Ters yönde kapanmalı. Filmlerde farklı zamanlara atlanabilmeli.
-- `/arsiv-ar.html#kaynaklar` ve `/arsiv.html#photography` bağlantıları ilgili listeye gitmeli.
-- Geçersiz bir adres HTTP 404 ile `404.html` içeriğini döndürmeli. Tüm istekleri ana sayfaya yönlendiren bir kural eklemeyin.
-- Alan adıyla derlendiğinde `/robots.txt` doğru site haritasına işaret etmeli. `/sitemap.xml` sekiz içerik adresini içermeli.
-- MP4 isteklerinde içerik türü `video/mp4`, aralık isteğinde durum kodu `206` olmalı. Aşağıdaki komutlarla sunucu yanıtını kontrol edebilirsiniz.
+## Verify the deployment
+
+- Open `/` and `/ar.html`. Check the Arabic fonts and right-to-left layout.
+- Scroll down from `/ar.html#tarihce` to open the north gate, then scroll back to close it. Seek to different points in both films.
+- Check that `/arsiv-ar.html#kaynaklar` and `/arsiv.html#photography` open the correct lists.
+- Confirm that an unknown path returns `404.html` with HTTP status 404. Avoid a catch-all redirect to the homepage.
+- For a build with a public origin, confirm that `/robots.txt` points to `/sitemap.xml` and that the sitemap lists eight content pages.
+- Verify that the server serves MP4 files as `video/mp4` and returns `206 Partial Content` for byte-range requests.
+
+Run these checks against the published domain. The expected status codes are 200, 206 and 404, in that order.
 
 ```sh
 SITE_URL=https://example.org
@@ -45,4 +58,4 @@ curl -sS -D - -o /dev/null -r 0-1023 "$SITE_URL/media/umayyad-tour-desktop.mp4"
 curl -sSI "$SITE_URL/missing/page"
 ```
 
-Bir güncellemeden önce çalışan son ZIP dosyasını saklayın. Geri dönmeniz gerekirse o arşivin içeriğini aynı site köküne yükleyin.
+Keep the last working deployment archive before publishing an update. To roll back, restore its contents to the same document root.

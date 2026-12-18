@@ -1,3 +1,4 @@
+import {previewLayer} from './preview.js';
 import {ui} from './locale.js';
 import {createGuide} from './guide.js';
 import {duration} from './tour-data.mjs';
@@ -9,72 +10,6 @@ const file = i => i === 0
 
 const clamp = v => Math.max(0,Math.min(1,v));
 const ease = v => { const t=clamp(v);return t*t*(3-2*t) };
-
-// Preview tiles from the same footage keep the chapter legible if a byte
-// range takes longer to arrive than the visitor takes to cross a scene.
-function previewLayer(video, index, refresh) {
-  const canvas=document.createElement('canvas');
-  canvas.setAttribute('aria-hidden','true');
-  canvas.hidden=true;
-  video.after(canvas);
-  const ctx=canvas.getContext('2d');
-  const sheet=new Image();
-  const columns=index?6:5, rows=index?5:3;
-  let path, frame=0, last=-1, enabled=false, detailTimer;
-  // A stationary visitor on a slow connection can read inscriptions while
-  // waiting for the MP4. Continuous scrubbing only uses the small sheet.
-  function sharpen(at){
-    const still=new Image();
-    still.onload=()=>{
-      if(!enabled || path!=='tour-portrait' || frame!==at || !ctx)return;
-      canvas.width=still.naturalWidth;
-      canvas.height=still.naturalHeight;
-      ctx.drawImage(still,0,0);
-      last=at;
-      canvas.hidden=false;
-      refresh();
-    };
-    still.src='media/preview/portrait-tour/'+at+'.webp';
-  }
-  function paint(){
-    if (!enabled || last===frame || !sheet.complete || !sheet.naturalWidth || !ctx) return;
-    const w=sheet.naturalWidth/columns, h=sheet.naturalHeight/rows;
-    if(canvas.width!==w || canvas.height!==h){
-      canvas.width=w;
-      canvas.height=h;
-    }
-    ctx.drawImage(sheet,w*(frame%columns),h*Math.floor(frame/columns),w,h,0,0,w,h);
-    last=frame;
-    canvas.hidden=false;
-  }
-  sheet.onload=()=>{paint();refresh()};
-  return {
-    get time(){return canvas.hidden?null:frame+.5},
-    preload(){
-      const next=index ? (portrait.matches?'tour-portrait':'tour') : (portrait.matches?'portrait':'plan');
-      if(path===next) return;
-      path=next;
-      last=-1;
-      sheet.fetchPriority='high';
-      sheet.src='media/preview/'+path+'.webp';
-    },
-    display(time){
-      frame=Math.min(columns*rows-1, Math.floor(time));
-      enabled=true;
-      clearTimeout(detailTimer);
-      if(path==='tour-portrait' && (last!==frame || canvas.width<900)){
-        detailTimer=setTimeout(sharpen,260,frame);
-      }
-      paint();
-      if(last===frame)canvas.hidden=false;
-    },
-    clear(){
-      clearTimeout(detailTimer);
-      enabled=false;
-      canvas.hidden=true;
-    }
-  };
-}
 
 // Both the standalone player and the walk use the same local film clock.
 // In the walk, only the shared scroll driver can move the document.
@@ -103,7 +38,7 @@ export function startFilm(root,gsap,flow=null) {
   const solo=root.querySelector('.solo');
   const soloPath=solo?.getAttribute('href');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const preview=previewLayer(player,index,render);
+  const preview=previewLayer(player,index,end,render);
   const transcript=root.querySelector('.transcript');
   const listing=[...transcript.querySelectorAll('[data-cue]')];
   root.querySelector('.open-script').onclick=()=>{
@@ -161,15 +96,26 @@ export function startFilm(root,gsap,flow=null) {
     requestedY=Math.round(time/end*distance);
     if(Math.abs(scrollY-requestedY)>.5) window.scrollTo({top:requestedY,behavior:'instant'});
   }
+  let settle=0,lastScroll=0,seekStarted=0;
+  function buffered(at){
+    const ranges=player.buffered;
+    for(let i=0;i<ranges.length;i++){
+      if(at>=ranges.start(i) && at<=ranges.end(i))return true;
+    }
+    return false;
+  }
   function requestFrame(){
-    if(running || !loaded || player.seeking || player.error) return;
+    if(settle || running || !loaded || player.seeking || player.error) return;
     const target=Math.min(end-1/60,time);
-    if(Math.abs(player.currentTime-target)>.012) player.currentTime=target;
-    else if(player.readyState>=2){
+    // The supplied movies are 30 fps. Sub-frame seeks decode the same image.
+    const current=player.currentTime;
+    if(Math.abs(current-target)>.0001 && Math.floor(current*30)!==Math.floor(target*30)){
+      seekStarted=performance.now();
+      player.currentTime=target;
+    }else if(player.readyState>=2){
       displayed=player.currentTime;
       preview.clear();
       player.classList.add('ready');
-      render();
     }
   }
   function clock(){
@@ -197,10 +143,35 @@ export function startFilm(root,gsap,flow=null) {
   function seek(at,scroll=true){
     if(!prepared)layout();
     if(running)state(false);
+    const previous=time;
     time=limit(at);
     if(scroll)syncScroll();
-    if(Math.abs(displayed-time)>.55 || player.error)preview.display(time);
-    else if(Math.abs(displayed-time)<.15)preview.clear();
+    clearTimeout(settle);
+    settle=0;
+    const mobileScroll=!scroll && portrait.matches && !reduced.matches;
+    const drift=Math.abs(Math.max(displayed,0)-time);
+    let threshold=.55;
+    if(mobileScroll){
+      const now=performance.now();
+      const moving=now-lastScroll<110 && Math.abs(previous-time)<2;
+      lastScroll=now;
+      const available=buffered(time);
+      const forward=time>=previous;
+      const ahead=limit(time+(forward?2.5:-2.5));
+      // A phone can also fall behind while decoding an already buffered GOP.
+      const stalled=player.seeking && now-seekStarted>75;
+      if(!available || !buffered(ahead) || stalled || drift>.55){
+        preview.warm(time,forward);
+      }
+      if(!available || stalled)threshold=.1;
+      // Avoid canceling HTTP range requests on every touch event. For parts
+      // already in the video buffer keep seeking at full quality instead.
+      if(moving && !available && !player.error){
+        settle=setTimeout(()=>{settle=0;requestFrame();render()},85);
+      }
+    }
+    if(player.error || drift>threshold)preview.display(time);
+    else if(drift<.15)preview.clear();
     requestFrame();
     render();
   }
@@ -233,9 +204,14 @@ export function startFilm(root,gsap,flow=null) {
       displayed=-1;
       player.classList.remove('ready');
       preview.clear();
-      preview.preload();
+      clearTimeout(settle);
+      settle=0;
+      preview.preload(portrait.matches);
       warning.hidden=true;
       play.disabled=false;
+      const prefetch=portrait.matches && !reduced.matches && !navigator.connection?.saveData;
+      if(prefetch)preview.warm(time,true);
+      player.preload=prefetch?'auto':'metadata';
       player.src=path;
       if(running){
         player.currentTime=time;

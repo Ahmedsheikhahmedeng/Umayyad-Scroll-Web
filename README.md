@@ -49,13 +49,15 @@ The site uses JavaScript, GSAP and Lenis for scrolling and animation, Adhan for 
 | `src/references.mjs` | Sources by topic and photo credits by filename |
 | `src/main.js`, `src/times.js` | Navigation, gallery, language switching, sound and prayer times |
 | `src/story.js`, `src/tour-frame.js` | Scroll progress and the north gate animation |
-| `src/films.js`, `src/guide.js`, `src/tour-data.mjs` | Video playback, annotations and floor plan tracking |
+| `src/films.js`, `src/preview.js`, `src/guide.js`, `src/tour-data.mjs` | Video playback, annotations and floor plan tracking |
 | `src/styles/` | Site and credits stylesheets |
 | `public/` | Videos, images, audio, fonts and license files |
 | `scripts/`, `tests/` | Build scripts, preview server, packaging and browser tests |
 | `docs/` | Deployment instructions, design notes and the original project brief |
 
 Edit `src/` and `public/`. Each build replaces `dist/` and copies the contents of `public/` into it. Local backups, unused originals, test artifacts and generated archives stay outside the repository.
+
+On portrait screens, scrolling uses the original video whenever it can keep up. If a frame is delayed, the player can show a smaller frame from the same footage until the video catches up. Each WebP sheet in `public/media/preview/scroll/` covers three seconds at ten frames per second. After replacing a portrait film, regenerate the sheets with `node scripts/scroll-previews.mjs` using FFmpeg with libwebp support. Regular builds use the checked-in sheets.
 
 ## Test
 
@@ -66,7 +68,7 @@ Tests use Playwright with Google Chrome. Each test command builds the site, star
 | `npm run test:deploy` | Internal links, assets, video byte ranges, 404 responses, metadata and axe accessibility checks |
 | `npm run test:story` | Scroll progression, gate animation, language switching and reduced motion |
 | `npm run test:languages` | Responsive layouts, Arabic font rendering, translations and standalone films |
-| `npm test` | All of the above, plus the gallery, sound, time zones, prayer times and playback controls |
+| `npm test` | All of the above, plus mobile scrolling with delayed video, the gallery, sound, time zones, prayer times and playback controls |
 
 ## Deploy
 

@@ -4,7 +4,7 @@ import {serve} from './serve.mjs';
 import {basePath} from './build.mjs';
 
 // Exercise the fresh build on a private port, independently of any live preview.
-const suites=['deploy','story','home','browser','guide','languages','films'];
+const suites=['deploy','story','mobile-scroll','home','browser','guide','languages','films'];
 const selected=process.argv.length>2 ? process.argv.slice(2) : suites;
 const server=await serve('dist',0,basePath);
 try{

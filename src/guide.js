@@ -83,7 +83,7 @@ export function createGuide(parent,gsap){
   const spot=get('.spot'),thread=get('.thread'),dot=get('.plan-dot'),place=get('.place');
   const top=get('.tour-top'),bottom=get('.tour-bottom');
   const slider=get('input'),clock=get('.elapsed');
-  let current, geometry, lastArgs;
+  let current, geometry, lastArgs, lastShown, lastLabel;
   const clear=()=>{geometry=null};
   const observer=new ResizeObserver(()=>{
     clear();
@@ -124,7 +124,15 @@ export function createGuide(parent,gsap){
     slider.style.setProperty('--at',second/duration[index]*100+'%');
     const label=ui.stamp(second);
     if(clock.textContent!==label) clock.textContent=label;
-    slider.setAttribute('aria-valuetext',title.textContent+' · '+label+' / '+ui.stamp(duration[index]));
+    const description=title.textContent+' · '+label+' / '+ui.stamp(duration[index]);
+    if(lastLabel!==description){
+      slider.setAttribute('aria-valuetext',description);
+      lastLabel=description;
+    }
+    // Several scroll events can target one decoded frame. Update the scrubber
+    // above, but only redraw the map and arrow when their subject moves.
+    if(lastShown===shownTime && geometry)return;
+    lastShown=shownTime;
     const [mx,my]=sample(locations[index],shownTime);
     dot.setAttribute('transform',`translate(${mx} ${my})`);
     if(layer.hidden) return;
